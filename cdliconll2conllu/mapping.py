@@ -1,18 +1,18 @@
 import json
-import pkg_resources
+import os
 
-resource_package = __name__  # Could be any module/package name
+# The mapping file is installed next to this module (see MANIFEST.in).
+# pkg_resources is not used to find it, as it is no longer available
+# in recent versions of setuptools nor installed by default in Python 3.12+.
+MAPPING_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mapping.json')
 
-
-# mappingFile = '/'.join(('mapping.json')
 
 class Mapping:
     def __init__(self):
         # open json file containing mapping information and load it in a python object
-        filepath = pkg_resources.resource_filename(__name__, 'mapping.json')
-        self.jsonFile = filepath
-        # print(self.jsonFile)
-        self.jsonData = json.load(open(self.jsonFile))
+        self.jsonFile = MAPPING_FILE
+        with open(self.jsonFile, encoding='utf-8') as mappingFile:
+            self.jsonData = json.load(mappingFile)
 
         # create mappings and lists which will be used for conversion
         self.cdliConllFields = self.createCDLICoNLLFields()

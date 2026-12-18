@@ -5,13 +5,14 @@ import click
 
 class CoNLLU_to_Cdli_CoNLL:
     
-    def __init__ (self, cdli__conllu_filepath, conllu_filepath):
+    def __init__ (self, cdli__conllu_filepath, conllu_filepath, output_folder=None):
         self.cdli__conllu_filepath = cdli__conllu_filepath
         self.conllu_filepath = conllu_filepath
         self.cl = Mapping()
         #self.jsonData = json.load(open("mapping.json"))
-        self.output_file_path = self.cdli__conllu_filepath.split("/")[-1].split(".")[0] + "_new.conll"
-        output_folder = os.path.join(os.path.dirname(self.conllu_filepath) , "output_me")
+        self.output_file_path = os.path.splitext(os.path.basename(self.cdli__conllu_filepath))[0] + "_new.conll"
+        if output_folder is None:
+            output_folder = os.path.join(os.path.dirname(self.conllu_filepath) , "output_me")
         self.outFolder = os.path.join('', output_folder)
         self.outputFileName = ''
 
