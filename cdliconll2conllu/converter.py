@@ -3,11 +3,14 @@ import codecs
 from itertools import count
 import click
 import os
+import re
 from cdliconll2conllu.mapping import Mapping
 import sys
 import random
 
 OUTPUT_FOLDER = 'output_2'
+# First line of each text, e.g. '#new_text=P100065' or '# new_text = P100065'
+NEW_TEXT = re.compile(r'^#\s*new_text\s*=')
 
 
 class CdliCoNLLtoCoNLLUConverter:
@@ -31,27 +34,40 @@ class CdliCoNLLtoCoNLLUConverter:
     def __reset__(self):
         self.outputFileName = ''
         self.outputLines = list()
+        # Header and output lines of each text of the file
+        self.texts = list()
 
     def convert(self):
         if self.verbose:
             click.echo('\nInfo: Reading file {0}.'.format(self.cdliCoNLLInputFileName))
 
-        with codecs.open(self.cdliCoNLLInputFileName, 'r', 'utf-8') as openedCDLICoNLLFile:
-            inputLines = list()
+        # A file can have several texts, each one starting with a
+        # '#new_text=' line. They are converted separately, as the
+        # IDs of the words are only unique within a text.
+        texts = list()
 
+        with codecs.open(self.cdliCoNLLInputFileName, 'r', 'utf-8') as openedCDLICoNLLFile:
             for line in openedCDLICoNLLFile:
                 line = line.strip()
                 if(len(line)==0):
                     continue
+                if not texts or (NEW_TEXT.match(line) and texts[-1][1]):
+                    texts.append((list(), list()))
+                headerLines, inputLines = texts[-1]
                 if line[0] != '#':
                     line = line.split("\t")
                     inputLines.append(line)
                 else:
+                    headerLines.append(line)
                     self.headerLines.append(line)
+
+        for headerLines, inputLines in texts:
+            self.outputLines = list()
             try:
                 self.convertCDLICoNLLtoCoNLLU(inputLines)
             except:
                 pass
+            self.texts.append((headerLines, self.outputLines))
 
 
     def get_head_dict(self,inputLines):
@@ -225,16 +241,18 @@ class CdliCoNLLtoCoNLLUConverter:
             click.echo('\nInfo: Creating folder at {0} as it does not exist.'.format(self.outFolder))
             os.makedirs(self.outFolder)
         with codecs.open(self.outputFileName, 'w+', 'utf-8') as outputFile:
-            textNumber = self.headerLines[0]
-            textNumber = textNumber + '\n'
-            outputFile.writelines(textNumber)
-            header = '\t'.join(self.cl.conllUFields)
-            header = '#' + header + '\n'
-            outputFile.writelines(header)
+            for headerLines, outputLines in self.texts:
+                if headerLines:
+                    textNumber = headerLines[0]
+                    textNumber = textNumber + '\n'
+                    outputFile.writelines(textNumber)
+                header = '\t'.join(self.cl.conllUFields)
+                header = '#' + header + '\n'
+                outputFile.writelines(header)
 
-            for line in self.outputLines:
-                l = '\t'.join(line)
-                l = l + '\n'
-                outputFile.writelines(l)
-            endLine = '\n'
-            outputFile.writelines(endLine)
+                for line in outputLines:
+                    l = '\t'.join(line)
+                    l = l + '\n'
+                    outputFile.writelines(l)
+                endLine = '\n'
+                outputFile.writelines(endLine)
