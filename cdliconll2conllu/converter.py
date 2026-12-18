@@ -19,7 +19,10 @@ class CdliCoNLLtoCoNLLUConverter:
         # newPath = path[:len(path) - len(cdliCoNLLInputFileName)]
         # self.outFolder = newPath + OUTPUT_FOLDER
 
-        if(output_folder==None or os.path.samefile(output_folder,os.path.dirname(self.cdliCoNLLInputFileName))):
+        # Don't write the output over the input file. The output folder is
+        # created later when it doesn't exist, so it can't be compared yet.
+        inputFolder = os.path.dirname(self.cdliCoNLLInputFileName) or os.curdir
+        if output_folder is None or (os.path.isdir(output_folder) and os.path.samefile(output_folder, inputFolder)):
             output_folder = os.path.join(os.path.dirname(self.cdliCoNLLInputFileName), OUTPUT_FOLDER)
         self.outFolder = os.path.join('', output_folder)
         self.verbose = verbose
